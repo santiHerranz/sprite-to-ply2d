@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · sprite stack</title>
+<style>
+  :root {
+    --ink: #161c2e; --paper: #f3ead0; --straw: #efe1ab; --straw-mid: #d5b583; --panel: #1f2740;
+    --line: #34405f; --text: #e9e2cc; --muted: #a9a58f; --accent: #3e8698;
+    --font: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 14px/1.5 var(--font); }
+  main { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  #viewport {
+    display: grid; place-items: center; overflow: auto; padding: 16px; background: #76905a;
+    min-height: 60vh;
+  }
+  canvas { image-rendering: pixelated; touch-action: none; cursor: grab; max-width: 100%; height: auto; }
+  canvas:active { cursor: grabbing; }
+  canvas:focus-visible { outline: 2px solid var(--straw); outline-offset: 4px; }
+  aside { background: var(--panel); border-left: 2px solid var(--ink); padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: .02em; color: var(--straw); }
+  #meta { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
+  legend { padding: 0; margin-bottom: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  label.range { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+  label.range input { grid-column: 1 / -1; width: 100%; accent-color: var(--straw-mid); }
+  label.range input:disabled { opacity: .4; }
+  output { color: var(--straw); font-variant-numeric: tabular-nums; }
+  label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  label.check input { accent-color: var(--straw-mid); width: 16px; height: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: inherit; color: var(--text); background: transparent; border: 2px solid var(--line);
+    padding: 4px 10px; cursor: pointer;
+  }
+  button:hover { border-color: var(--straw-mid); }
+  button:focus-visible { outline: 2px solid var(--straw); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--straw); color: var(--straw); }
+  .swatch { width: 28px; height: 28px; padding: 0; }
+  p.hint { margin: 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-left: 0; border-top: 2px solid var(--ink); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div id="viewport">
+    <canvas id="stage" width="704" height="704" tabindex="0" aria-label="3D model; drag or use the arrow keys to rotate it"></canvas>
+  </div>
+  <aside>
+    <header>
+      <h1>__TITLE__ · sprite stack</h1>
+      <p id="meta">Loading…</p>
+    </header>
+
+    <fieldset>
+      <legend>Animation</legend>
+      <div class="row" role="group" aria-label="Animation" id="anims"></div>
+      <label class="range">Speed <output id="fpsOut"></output>
+        <input id="fps" type="range" min="2" max="24" step="1" value="10">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Camera</legend>
+      <label class="range">Height <output id="squashOut"></output>
+        <input id="squash" type="range" min="0.2" max="1" step="0.01" value="0.25">
+      </label>
+      <div class="row">
+        <button type="button" data-cam="0.25">Side</button>
+        <button type="button" data-cam="0.68">Three-quarter</button>
+        <button type="button" data-cam="1">Top-down</button>
+      </div>
+      <label class="range">Zoom <output id="zoomOut"></output>
+        <input id="zoom" type="range" min="1" max="6" step="1" value="3">
+      </label>
+      <label class="check"><input id="spin" type="checkbox" checked> Auto-rotate <output id="yawOut"></output></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Layers</legend>
+      <label class="range">Spacing <output id="spreadOut"></output>
+        <input id="spread" type="range" min="1" max="1.8" step="0.1" value="1">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Style</legend>
+      <label class="check"><input id="palette" type="checkbox" checked> Shading with the sprite palette</label>
+      <label class="check"><input id="thick" type="checkbox" checked> Thick outline (2 px)</label>
+      <label class="check"><input id="shadow" type="checkbox" checked> Ground shadow</label>
+      <label class="check"><input id="fx" type="checkbox" checked> Effects (trails)</label>
+      <div class="row" role="group" aria-label="Background">
+        <button type="button" class="swatch" data-bg="#76905a" aria-pressed="true" aria-label="Grass background" style="background:#76905a"></button>
+        <button type="button" class="swatch" data-bg="#f3ead0" aria-pressed="false" aria-label="Light background" style="background:#f3ead0"></button>
+        <button type="button" class="swatch" data-bg="#161c2e" aria-pressed="false" aria-label="Dark background" style="background:#161c2e"></button>
+        <button type="button" class="swatch" data-bg="#5b8fb0" aria-pressed="false" aria-label="Water background" style="background:#5b8fb0"></button>
+      </div>
+    </fieldset>
+
+    <p class="hint">Drag the model to rotate it, or use ← →.</p>
+  </aside>
+</main>
+<script>window.STACK_DATA = /*DATA*/null;</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

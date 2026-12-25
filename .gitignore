@@ -1,0 +1,7 @@
+node_modules/
+ply2d/
+out/
+analysis/
+view/
+.DS_Store
+Thumbs.db
